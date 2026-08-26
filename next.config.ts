@@ -1,22 +1,10 @@
 import type { NextConfig } from "next";
 
-// Fairly strict since this app has no third-party scripts, fonts, or embeds
-// of its own — everything it serves is same-origin. Loosen if you add e.g.
-// an analytics script or an embedded map.
-const csp = [
-  "default-src 'self'",
-  "script-src 'self'",
-  "style-src 'self' 'unsafe-inline'", // the grid's dynamic column layout uses an inline style attribute
-  "img-src 'self' data:",
-  "font-src 'self'",
-  "connect-src 'self'",
-  "frame-ancestors 'none'",
-  "base-uri 'self'",
-  "form-action 'self'",
-].join("; ");
-
+// Content-Security-Policy is NOT here — it's nonce-based and set per-request
+// in src/proxy.ts instead, since Next.js needs a fresh nonce per response to
+// allow its own inline hydration scripts under a strict script-src. See the
+// comment in proxy.ts for why a static CSP here breaks the app.
 const securityHeaders = [
-  { key: "Content-Security-Policy", value: csp },
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "X-Frame-Options", value: "DENY" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
