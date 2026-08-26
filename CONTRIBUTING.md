@@ -26,10 +26,13 @@ Run these inside the running container:
 
 ```sh
 docker compose exec app npx eslint .          # lint
-docker compose exec app npx tsc --noEmit      # typecheck
-docker compose exec app npx next build        # production build check
+docker compose exec app npx next build        # typecheck + production build check
 docker compose exec app npx prisma studio     # browse the SQLite data
 ```
+
+(`next build` runs the project's full typecheck as part of the build —
+including Next.js's route-generated types, which don't exist yet on a
+fresh clone, so a standalone `tsc --noEmit` isn't reliable on its own.)
 
 If you change `prisma/schema.prisma`, generate a migration:
 
