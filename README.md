@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="src/app/icon.png" alt="SyncUpGrid logo" width="120" height="120" />
+</p>
+
 # SyncUpGrid
 
 [![CI](https://github.com/ssadras/SyncUpGrid/actions/workflows/ci.yml/badge.svg)](https://github.com/ssadras/SyncUpGrid/actions/workflows/ci.yml)
