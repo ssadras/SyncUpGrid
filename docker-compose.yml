@@ -1,0 +1,14 @@
+# Explicit project name so this never collides with docker-compose.prod.yml's
+# containers/network/volumes if both happen to be brought up from the same directory.
+name: syncupgrid-dev
+
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    volumes:
+      - .:/app
+    env_file:
+      - .env
+    command: sh -c "npx prisma generate && npx prisma migrate deploy && node scripts/seed-admin.cjs && npm run dev"

@@ -1,0 +1,51 @@
+import { GridConfig, GridValue, STATE_CSV_LABEL, allCellKeys, hoursOf, orderedDays, slotColumnName, stateAt } from "./grid";
+
+/** Column headers in export order: day-major, then hour-minor (Section 5). */
+export function csvColumns(config: GridConfig): string[] {
+  const days = orderedDays(config);
+  const hours = hoursOf(config);
+  const cols: string[] = [];
+  for (const day of days) {
+    for (const hour of hours) cols.push(slotColumnName(day, hour));
+  }
+  return cols;
+}
+
+function escapeCsvField(value: string): string {
+  if (/[",\n\r]/.test(value)) {
+    return `"${value.replace(/"/g, '""')}"`;
+  }
+  return value;
+}
+
+export interface CsvRespondent {
+  name: string;
+  grid: GridValue;
+}
+
+/** Builds the full CSV text (header + one row per respondent) per Section 5. */
+export function buildCsv(config: GridConfig, respondents: CsvRespondent[]): string {
+  const days = orderedDays(config);
+  const hours = hoursOf(config);
+  const columns = csvColumns(config);
+  const header = ["Name", ...columns];
+
+  const lines: string[] = [header.map(escapeCsvField).join(",")];
+
+  for (const respondent of respondents) {
+    const row: string[] = [respondent.name];
+    for (const day of days) {
+      for (const hour of hours) {
+        const state = stateAt(respondent.grid, day, hour);
+        row.push(STATE_CSV_LABEL[state]);
+      }
+    }
+    lines.push(row.map(escapeCsvField).join(","));
+  }
+
+  // CRLF line endings are the CSV convention and open cleanly in Excel.
+  return lines.join("\r\n") + "\r\n";
+}
+
+// Re-export for anywhere that just wants every cell key for a config (e.g. seeding an empty grid).
+export { allCellKeys };

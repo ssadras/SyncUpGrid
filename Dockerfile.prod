@@ -1,0 +1,58 @@
+# Production image: optimized Next.js build, prod-only dependencies, runs as
+# a non-root user. Contrast with the plain `Dockerfile`, which runs `next dev`
+# against a bind-mounted source tree for local iteration.
+
+FROM node:20-slim AS deps
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci
+
+FROM node:20-slim AS build
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY --from=deps /app/node_modules ./node_modules
+COPY . .
+RUN npx prisma generate
+RUN npm run build
+
+FROM node:20-slim AS prod-deps
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/*
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN npm ci --omit=dev
+COPY prisma ./prisma
+RUN npx prisma generate
+
+FROM node:20-slim AS runtime
+
+LABEL org.opencontainers.image.title="SyncUpGrid" \
+      org.opencontainers.image.description="Collect recurring weekly availability from a group and export it to CSV." \
+      org.opencontainers.image.source="https://github.com/ssadras/SyncUpGrid" \
+      org.opencontainers.image.licenses="GPL-3.0-or-later"
+
+RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
+  && rm -rf /var/lib/apt/lists/* \
+  && mkdir -p /app/prisma/data
+WORKDIR /app
+ENV NODE_ENV=production
+
+COPY --from=prod-deps --chown=node:node /app/node_modules ./node_modules
+COPY --from=build --chown=node:node /app/.next ./.next
+COPY --from=build --chown=node:node /app/public ./public
+COPY --from=build --chown=node:node /app/prisma ./prisma
+COPY --chown=node:node scripts ./scripts
+COPY --chown=node:node package.json next.config.ts ./
+COPY --chown=node:node docker/entrypoint.prod.sh ./entrypoint.sh
+RUN chmod +x ./entrypoint.sh && chown node:node /app/prisma/data
+
+USER node
+EXPOSE 3000
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
+  CMD node -e "fetch('http://localhost:3000/api/health').then(r=>{if(!r.ok)process.exit(1)}).catch(()=>process.exit(1))"
+
+ENTRYPOINT ["./entrypoint.sh"]

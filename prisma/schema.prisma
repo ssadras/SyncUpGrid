@@ -1,0 +1,58 @@
+// Prisma schema for the Weekly Availability Poll app.
+// Learn more: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String     @id @default(cuid())
+  username     String     @unique
+  passwordHash String
+  displayName  String     // shown as the respondent "Name" when this user answers a poll
+  role         String     @default("USER") // "ADMIN" | "USER" — SQLite connector has no native enum support
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  polls        Poll[]
+  responses    Response[]
+}
+
+model Poll {
+  id            String     @id @default(cuid())
+  title         String
+  publicToken   String     @unique // embedded in the shareable link; acts as the access "pass"
+  days          String     // JSON array of 3-letter day codes, e.g. ["Mon","Tue",...]
+  startHour     Int        // inclusive, 24h e.g. 9
+  endHour       Int        // exclusive, 24h e.g. 21
+  blockMinutes  Int        @default(60)
+  expectedCount Int?       // optional manual "expected respondents" count for progress display
+  passwordHash  String?    // optional per-poll respondent password (scrypt hash); null = no password
+  closed        Boolean    @default(false)
+  ownerId       String
+  owner         User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+  createdAt     DateTime   @default(now())
+  updatedAt     DateTime   @updatedAt
+  responses     Response[]
+}
+
+model Response {
+  id               String   @id @default(cuid())
+  pollId           String
+  poll             Poll     @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  name             String
+  grid             String   // JSON: { "Mon-9": "fully" | "not_preferable" | "not_available", ... }
+  // Set when a logged-in registered user submitted this response (dedup key
+  // for them instead of name-text matching); null for anonymous guests.
+  respondentUserId String?
+  respondent       User?    @relation(fields: [respondentUserId], references: [id], onDelete: SetNull)
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  @@unique([pollId, name])
+  @@unique([pollId, respondentUserId])
+}
