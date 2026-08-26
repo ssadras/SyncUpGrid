@@ -5,8 +5,15 @@ on:
     branches: [main]
     tags: ["v*.*.*"]
 
+concurrency:
+  group: docker-publish-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build-and-push:
+    # Guard against forks: a fork pushing to its own main/tags would
+    # otherwise try (and fail) to push images to this repo's package registry.
+    if: github.repository == 'ssadras/SyncUpGrid'
     runs-on: ubuntu-latest
     permissions:
       contents: read

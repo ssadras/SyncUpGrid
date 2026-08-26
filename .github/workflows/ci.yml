@@ -3,8 +3,30 @@ name: CI
 on:
   push:
     branches: [main]
+    paths: &ci-paths
+      - "src/**"
+      - "prisma/**"
+      - "public/**"
+      - "package.json"
+      - "package-lock.json"
+      - "tsconfig.json"
+      - "next.config.ts"
+      - "eslint.config.mjs"
+      - "postcss.config.mjs"
+      - ".github/workflows/ci.yml"
   pull_request:
     branches: [main]
+    # Keep in sync with the push paths above (YAML anchor/alias).
+    paths: *ci-paths
+
+# Cancel superseded runs on the same branch/PR so forks and rapid pushes
+# don't queue up redundant jobs.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
 
 jobs:
   lint-and-build:
