@@ -1,9 +1,13 @@
-# Weekly Availability Poll
+# SyncUpGrid
+
+[![CI](https://github.com/ssadras/SyncUpGrid/actions/workflows/ci.yml/badge.svg)](https://github.com/ssadras/SyncUpGrid/actions/workflows/ci.yml)
+[![Docker image](https://github.com/ssadras/SyncUpGrid/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ssadras/SyncUpGrid/actions/workflows/docker-publish.yml)
+[![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
 A small web app for collecting recurring weekly availability (fully
-available / not preferable / not available) from a group of people — e.g.
-TAs picking tutorial slots — and exporting it as a CSV for a downstream
-scheduling script.
+available / not preferable / not available) from a group of people —
+e.g. a team picking recurring meeting slots — and exporting it as a CSV
+for a downstream scheduling script.
 
 Built with Next.js (App Router, TypeScript), Tailwind CSS, Prisma + SQLite.
 Everything runs in Docker — **no local Node.js install required.**
@@ -97,6 +101,20 @@ for a ready-to-diff reference (default 84-column header + one example row):
 Polls with a narrower day/hour range export fewer/different columns using
 the same naming convention.
 
+## Docker image
+
+Every push to `main` and every version tag publishes a multi-arch
+(`amd64`/`arm64`) production image to GitHub Container Registry — no build
+step required to run it:
+
+```sh
+docker pull ghcr.io/ssadras/syncupgrid:latest
+```
+
+`docker-compose.prod.yml` builds locally by default; swap its `image:` line
+(see the comment there) to run the published image instead. Either way you
+still need a `.env.production` file — see **Production deployment** below.
+
 ## Project structure
 
 ```
@@ -133,6 +151,7 @@ src/app/api/health/          Unauthenticated health check (DB connectivity) for 
 - Run `docker compose exec app npx prisma studio` to browse the SQLite data
   directly, or `docker compose exec app npx eslint .` / `npx next build` to
   lint/typecheck.
+- See [CONTRIBUTING.md](CONTRIBUTING.md) for the full contributor workflow.
 
 ## Production deployment
 
@@ -216,4 +235,15 @@ so it can't drift from actual app behavior:
 ```sh
 docker run --rm -v "${PWD}:/app" -w /app node:20-slim node scripts/generate-template.mjs
 ```
-# GridMeet
+
+## Contributing
+
+Bug reports, feature requests, and pull requests are welcome — see
+[CONTRIBUTING.md](CONTRIBUTING.md) for the dev workflow and
+[CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) for expected conduct. Found a
+security issue? Please follow [SECURITY.md](SECURITY.md) instead of opening
+a public issue.
+
+## License
+
+SyncUpGrid is licensed under the [GNU GPLv3](LICENSE).
