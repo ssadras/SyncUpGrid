@@ -8,10 +8,11 @@
 [![Docker image](https://github.com/ssadras/SyncUpGrid/actions/workflows/docker-publish.yml/badge.svg)](https://github.com/ssadras/SyncUpGrid/actions/workflows/docker-publish.yml)
 [![License: GPL v3](https://img.shields.io/badge/License-GPLv3-blue.svg)](LICENSE)
 
-A small web app for collecting recurring weekly availability (fully
-available / not preferable / not available) from a group of people —
-e.g. a team picking recurring meeting slots — and exporting it as a CSV
-for a downstream scheduling script.
+A small web app for collecting availability (fully available / not
+preferable / not available) from a group of people — either recurring
+weekly (e.g. a team picking recurring meeting slots) or on specific
+calendar dates (e.g. a one-off event) — and exporting it as a CSV for a
+downstream scheduling script.
 
 Built with Next.js (App Router, TypeScript), Tailwind CSS, Prisma + SQLite.
 Everything runs in Docker — **no local Node.js install required.**
@@ -64,13 +65,18 @@ To stop: `docker compose down` (data persists in `prisma/dev.db` on disk;
 
 ## How it works
 
-- **`/dashboard`**: create polls, get a shareable link per poll, optionally
+- **`/dashboard`**: create polls in one of two modes — **Weekly** (a
+  recurring Mon–Sun grid) or **Specific dates** (you pick the exact dates,
+  each becoming a grid column: fill a range, optionally limited to certain
+  weekdays, and/or tick individual days on a calendar, within a 62-day
+  window) — get a shareable link per poll, optionally
   set a poll password, watch responses come in, preview/edit/delete
   individual submissions, close/reopen or delete a poll, and export a CSV.
 - **Respondent** (`/poll/<token>`): guests enter a name; registered users
   (if signed in) respond under their account automatically. Either way,
-  filling in the weekly grid works the same — click to cycle a cell,
-  click-drag or touch-swipe to paint a range — then submit. Resubmitting
+  filling in the grid (weekdays or dates, depending on the poll) works the
+  same — click to cycle a cell, click-drag or touch-swipe to paint a
+  range — then submit. Resubmitting
   updates the existing answer instead of creating a duplicate (matched by
   name for guests, by account for registered users). Guests' browsers
   remember their name locally so returning to the link reloads their
@@ -105,6 +111,11 @@ for a ready-to-diff reference (default 84-column header + one example row):
 Polls with a narrower day/hour range export fewer/different columns using
 the same naming convention.
 
+For **Specific dates** polls, columns are instead named
+`{YYYY-MM-DD}_{StartHour:02d}-{EndHour:02d}` (e.g. `2026-12-18_09-10`), in
+date-major/hour-minor order with dates ascending. The chosen dates must fall
+within a 62-day window. Cell values are the same three strings.
+
 ## Docker image
 
 Every push to `main` and every version tag publishes a multi-arch
@@ -124,7 +135,8 @@ still need a `.env.production` file — see **Production deployment** below.
 ```
 prisma/schema.prisma        User (roles) + Poll (owned) + Response (guest or account-linked) models
 scripts/seed-admin.cjs       Idempotent bootstrap-admin seeding, run on every startup
-src/lib/grid.ts              Shared grid vocabulary (days, states, cycle, column naming)
+src/lib/grid.ts              Shared grid vocabulary (days/dates columns, states, cycle, column naming)
+src/lib/dateRange.ts         UTC-only calendar-date helpers for specific-dates polls
 src/lib/csv.ts               CSV builder — the single source of truth for the export schema
 src/lib/session.ts           App session cookie: {userId, role} (iron-session)
 src/lib/userAuth.ts          DB-backed username/password check
@@ -150,7 +162,7 @@ src/app/api/health/          Unauthenticated health check (DB connectivity) for 
   that doubles as the primary access control; the optional poll password is
   an extra layer on top, not a replacement.
 - Block size is fixed at 60 minutes for v1 (the spec calls other block
-  sizes a nice-to-have); everything else (days, hour range, expected
+  sizes a nice-to-have); everything else (days or dates, hour range, expected
   respondent count) is configurable per poll.
 - Run `docker compose exec app npx prisma studio` to browse the SQLite data
   directly, or `docker compose exec app npx eslint .` / `npx next build` to

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
-import { toResponseDTO } from "@/lib/pollShape";
-import { GridValue } from "@/lib/grid";
+import { toPollDTO, toResponseDTO } from "@/lib/pollShape";
+import { sanitizeGrid } from "@/lib/grid";
 import { isPollUnlocked } from "@/lib/pollAccess";
 import { rateLimitOrResponse } from "@/lib/rateLimit";
 import { getSession } from "@/lib/session";
@@ -77,8 +77,12 @@ export async function POST(
   }
 
   const body = await req.json().catch(() => null);
-  const grid = body?.grid as GridValue | undefined;
-  if (!grid || typeof grid !== "object") {
+  if (!body?.grid || typeof body.grid !== "object") {
+    return NextResponse.json({ error: "Grid data is missing." }, { status: 400 });
+  }
+  // Drop anything that isn't a real cell of this poll with a valid state.
+  const grid = sanitizeGrid(toPollDTO(poll), body.grid);
+  if (!grid) {
     return NextResponse.json({ error: "Grid data is missing." }, { status: 400 });
   }
 

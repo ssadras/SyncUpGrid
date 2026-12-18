@@ -2,7 +2,7 @@
   "name": "syncupgrid",
   "version": "0.1.0",
   "private": true,
-  "description": "Collect recurring weekly availability from a group and export it to CSV.",
+  "description": "Collect recurring weekly or date-specific availability from a group and export it to CSV.",
   "license": "GPL-3.0-or-later",
   "repository": {
     "type": "git",

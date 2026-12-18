@@ -6,6 +6,7 @@ import Link from "next/link";
 import ShareLink from "./ShareLink";
 import ResponseModal from "./ResponseModal";
 import Timestamp from "@/components/Timestamp";
+import { describeSchedule } from "@/lib/grid";
 import { PollDTO, ResponseDTO } from "@/lib/pollShape";
 
 export default function PollDashboard({
@@ -133,7 +134,7 @@ export default function PollDashboard({
               )}
             </div>
             <p className="mt-1 text-sm text-neutral-500 dark:text-neutral-400">
-              {poll.days.join(", ")} · {poll.startHour}:00–{poll.endHour}:00
+              {describeSchedule(poll)}
             </p>
           </div>
           <div className="flex gap-2">

@@ -26,13 +26,15 @@ model Poll {
   id            String     @id @default(cuid())
   title         String
   publicToken   String     @unique // embedded in the shareable link; acts as the access "pass"
-  days          String     // JSON array of 3-letter day codes, e.g. ["Mon","Tue",...]
+  days          String     // JSON array of 3-letter day codes, e.g. ["Mon","Tue",...]; in DATES mode informational only (distinct weekdays of the chosen dates) — the grid shape comes from `dates`
   startHour     Int        // inclusive, 24h e.g. 9
   endHour       Int        // exclusive, 24h e.g. 21
   blockMinutes  Int        @default(60)
   expectedCount Int?       // optional manual "expected respondents" count for progress display
   passwordHash  String?    // optional per-poll respondent password (scrypt hash); null = no password
   closed        Boolean    @default(false)
+  mode          String     @default("WEEKLY") // "WEEKLY" | "DATES" — SQLite connector has no native enum support
+  dates         String?    // DATES only: JSON array of "YYYY-MM-DD" calendar dates (no timezone), sorted ascending, unique
   ownerId       String
   owner         User       @relation(fields: [ownerId], references: [id], onDelete: Cascade)
   createdAt     DateTime   @default(now())

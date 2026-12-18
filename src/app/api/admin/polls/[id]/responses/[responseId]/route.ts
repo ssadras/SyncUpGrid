@@ -1,8 +1,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { requireUser, requirePollAccess } from "@/lib/auth";
-import { toResponseDTO } from "@/lib/pollShape";
-import { GridValue } from "@/lib/grid";
+import { toPollDTO, toResponseDTO } from "@/lib/pollShape";
+import { sanitizeGrid } from "@/lib/grid";
 
 export async function PATCH(
   req: NextRequest,
@@ -32,7 +32,10 @@ export async function PATCH(
     if (typeof body.grid !== "object" || body.grid === null) {
       return NextResponse.json({ error: "Grid data is invalid." }, { status: 400 });
     }
-    data.grid = JSON.stringify(body.grid as GridValue);
+    // Drop anything that isn't a real cell of this poll with a valid state.
+    const grid = sanitizeGrid(toPollDTO(access), body.grid);
+    if (!grid) return NextResponse.json({ error: "Grid data is invalid." }, { status: 400 });
+    data.grid = JSON.stringify(grid);
   }
 
   try {

@@ -2,14 +2,24 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { ALL_DAYS } from "@/lib/grid";
+import { ALL_DAYS, PollMode } from "@/lib/grid";
+import { MAX_RANGE_DAYS, daysBetweenInclusive } from "@/lib/dateRange";
+import DateSelector from "./DateSelector";
+import { CHIP_BASE, chipClasses } from "./chipStyles";
 
 const HOURS = Array.from({ length: 25 }, (_, i) => i); // 0..24
+
+const MODE_OPTIONS: { value: PollMode; label: string }[] = [
+  { value: "WEEKLY", label: "Weekly (recurring)" },
+  { value: "DATES", label: "Specific dates" },
+];
 
 export default function NewPollForm() {
   const router = useRouter();
   const [title, setTitle] = useState("");
+  const [mode, setMode] = useState<PollMode>("WEEKLY");
   const [days, setDays] = useState<string[]>([...ALL_DAYS]);
+  const [dates, setDates] = useState<string[]>([]);
   const [startHour, setStartHour] = useState(9);
   const [endHour, setEndHour] = useState(21);
   const [expectedCount, setExpectedCount] = useState("");
@@ -27,9 +37,19 @@ export default function NewPollForm() {
       setError("Give the poll a title.");
       return;
     }
-    if (days.length === 0) {
+    if (mode === "WEEKLY" && days.length === 0) {
       setError("Select at least one day.");
       return;
+    }
+    if (mode === "DATES") {
+      if (dates.length === 0) {
+        setError("Pick at least one date.");
+        return;
+      }
+      if (daysBetweenInclusive(dates[0], dates[dates.length - 1]) > MAX_RANGE_DAYS) {
+        setError(`All dates must fall within a ${MAX_RANGE_DAYS}-day window.`);
+        return;
+      }
     }
     if (endHour <= startHour) {
       setError("End hour must be after start hour.");
@@ -47,7 +67,8 @@ export default function NewPollForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           title: title.trim(),
-          days,
+          mode,
+          ...(mode === "WEEKLY" ? { days } : { dates }),
           startHour,
           endHour,
           expectedCount: expectedCount === "" ? null : Number(expectedCount),
@@ -87,24 +108,55 @@ export default function NewPollForm() {
       </div>
 
       <div>
-        <span className="mb-1.5 block text-sm font-medium text-neutral-700 dark:text-neutral-300">Days</span>
+        <span className="mb-1.5 block text-sm font-medium text-neutral-700 dark:text-neutral-300">Poll type</span>
         <div className="flex flex-wrap gap-2">
-          {ALL_DAYS.map((day) => (
+          {MODE_OPTIONS.map((option) => (
             <button
               type="button"
-              key={day}
-              onClick={() => toggleDay(day)}
-              className={`rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors ${
-                days.includes(day)
-                  ? "border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900"
-                  : "border-neutral-300 text-neutral-600 hover:bg-neutral-50 dark:border-neutral-700 dark:text-neutral-400 dark:hover:bg-neutral-800"
-              }`}
+              key={option.value}
+              aria-pressed={mode === option.value}
+              onClick={() => setMode(option.value)}
+              className={`${CHIP_BASE} px-3 py-1.5 ${chipClasses(mode === option.value)}`}
             >
-              {day}
+              {option.label}
             </button>
           ))}
         </div>
+        <p className="mt-1 text-xs text-neutral-400">
+          {mode === "WEEKLY"
+            ? "Respondents fill in a recurring week, Monday to Sunday."
+            : `Respondents fill in availability for the exact dates you pick (within a ${MAX_RANGE_DAYS}-day window).`}
+        </p>
       </div>
+
+      {mode === "WEEKLY" ? (
+        <div>
+          <span className="mb-1.5 block text-sm font-medium text-neutral-700 dark:text-neutral-300">Days</span>
+          <div className="flex flex-wrap gap-2">
+            {ALL_DAYS.map((day) => (
+              <button
+                type="button"
+                key={day}
+                onClick={() => toggleDay(day)}
+                className={`${CHIP_BASE} px-3 py-1.5 ${chipClasses(days.includes(day))}`}
+              >
+                {day}
+              </button>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <div>
+          <span className="mb-1.5 block text-sm font-medium text-neutral-700 dark:text-neutral-300">Dates</span>
+          <DateSelector
+            value={dates}
+            onChange={(next) => {
+              setDates(next);
+              setError(null); // a "pick a date" / window error is stale once the selection changes
+            }}
+          />
+        </div>
+      )}
 
       <div className="flex gap-4">
         <div className="flex-1">

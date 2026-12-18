@@ -35,6 +35,11 @@ export default function PollListRow({
                 Password
               </span>
             )}
+            {poll.mode === "DATES" && (
+              <span className="rounded-full bg-violet-100 px-2 py-0.5 text-xs font-medium text-violet-700 dark:bg-violet-900/50 dark:text-violet-300">
+                Specific dates
+              </span>
+            )}
           </div>
           <p className="mt-0.5 text-sm text-neutral-500 dark:text-neutral-400">
             {ownerLabel ? `${ownerLabel} · ` : ""}
