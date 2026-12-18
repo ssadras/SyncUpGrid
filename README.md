@@ -134,6 +134,8 @@ still need a `.env.production` file — see **Production deployment** below.
 
 ```
 prisma/schema.prisma        User (roles) + Poll (owned) + Response (guest or account-linked) models
+prisma.config.ts             Prisma 7 CLI config (datasource URL, migrations path)
+prisma/databasePath.cjs      Resolves a relative `file:` DATABASE_URL against prisma/ (shared by app, CLI, seed)
 scripts/seed-admin.cjs       Idempotent bootstrap-admin seeding, run on every startup
 src/lib/grid.ts              Shared grid vocabulary (days/dates columns, states, cycle, column naming)
 src/lib/dateRange.ts         UTC-only calendar-date helpers for specific-dates polls
@@ -185,7 +187,7 @@ cp .env.production.example .env.production
 Generate a session secret:
 
 ```sh
-docker run --rm node:20-slim node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+docker run --rm node:26-slim node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 Set a real `ADMIN_PASSWORD` too. **Do not use quotes around values in
@@ -258,7 +260,7 @@ column-naming rules as the real export (see `scripts/generate-template.mjs`),
 so it can't drift from actual app behavior:
 
 ```sh
-docker run --rm -v "${PWD}:/app" -w /app node:20-slim node scripts/generate-template.mjs
+docker run --rm -v "${PWD}:/app" -w /app node:26-slim node scripts/generate-template.mjs
 ```
 
 ## Contributing

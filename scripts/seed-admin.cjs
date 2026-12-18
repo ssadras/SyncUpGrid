@@ -15,8 +15,10 @@
 // Password hashing matches src/lib/password.ts exactly (scrypt, "salt:hash"
 // hex) so the app can verify logins against whatever this script writes.
 
+const { PrismaBetterSqlite3 } = require("@prisma/adapter-better-sqlite3");
 const { PrismaClient } = require("@prisma/client");
 const { randomBytes, scryptSync } = require("crypto");
+const { sqliteDatabasePath } = require("../prisma/databasePath.cjs");
 
 const KEY_LENGTH = 64;
 const PLACEHOLDER_PASSWORD = "changeme";
@@ -54,7 +56,9 @@ async function main() {
     );
   }
 
-  const prisma = new PrismaClient();
+  const prisma = new PrismaClient({
+    adapter: new PrismaBetterSqlite3({ url: sqliteDatabasePath(process.env.DATABASE_URL) }),
+  });
   try {
     const placeholder = await prisma.user.findUnique({ where: { username: "__bootstrap__" } });
     if (placeholder) {

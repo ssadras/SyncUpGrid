@@ -40,6 +40,11 @@ If you change `prisma/schema.prisma`, generate a migration:
 docker compose exec app npx prisma migrate dev --name <short_description>
 ```
 
+The Prisma CLI reads `DATABASE_URL` from the environment (it no longer loads
+`.env` itself), which `docker compose` already provides. A relative
+`file:` URL such as `file:./dev.db` resolves against `prisma/`, as it did
+before Prisma 7.
+
 Migrations under `prisma/migrations/` are committed — don't edit an
 already-committed migration; add a new one instead.
 
@@ -47,7 +52,7 @@ If you change the CSV column-naming rules, regenerate the reference
 template so it doesn't drift from actual app behavior:
 
 ```sh
-docker run --rm -v "${PWD}:/app" -w /app node:20-slim node scripts/generate-template.mjs
+docker run --rm -v "${PWD}:/app" -w /app node:26-slim node scripts/generate-template.mjs
 ```
 
 ## Making a change

@@ -1,4 +1,4 @@
-FROM node:20-slim
+FROM node:26-slim
 
 # Prisma needs OpenSSL on Debian-slim images to detect libssl correctly.
 RUN apt-get update \

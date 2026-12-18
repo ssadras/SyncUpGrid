@@ -6,6 +6,7 @@ on:
     paths: &ci-paths
       - "src/**"
       - "prisma/**"
+      - "prisma.config.ts"
       - "public/**"
       - "package.json"
       - "package-lock.json"
@@ -44,7 +45,7 @@ jobs:
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 26
           cache: npm
 
       - name: Install dependencies

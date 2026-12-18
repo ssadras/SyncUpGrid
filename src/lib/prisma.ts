@@ -1,4 +1,6 @@
+import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "@prisma/client";
+import { sqliteDatabasePath } from "../../prisma/databasePath.cjs";
 
 // Standard Next.js dev-mode singleton so hot-reload doesn't spawn a new
 // PrismaClient (and a new SQLite connection pool) on every file change.
@@ -7,7 +9,10 @@ const globalForPrisma = globalThis as unknown as {
   prismaPragmasApplied: boolean | undefined;
 };
 
-export const prisma = globalForPrisma.prisma ?? new PrismaClient();
+// Prisma 7 talks to SQLite through a driver adapter rather than a built-in engine.
+export const prisma =
+  globalForPrisma.prisma ??
+  new PrismaClient({ adapter: new PrismaBetterSqlite3({ url: sqliteDatabasePath(process.env.DATABASE_URL) }) });
 
 if (process.env.NODE_ENV !== "production") {
   globalForPrisma.prisma = prisma;
