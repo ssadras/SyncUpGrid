@@ -32,11 +32,6 @@ permissions:
 jobs:
   lint-and-build:
     runs-on: ubuntu-latest
-    env:
-      # Dummy values so `next build`/`prisma generate` succeed in CI —
-      # this job never boots the app, so real secrets aren't needed.
-      DATABASE_URL: "file:./dev.db"
-      SESSION_SECRET: "ci-build-secret-not-for-real-use-32chars-min"
 
     steps:
       - name: Checkout
@@ -55,7 +50,11 @@ jobs:
         run: npm run lint
 
       - name: Generate Prisma client
+        # prisma.config.ts needs a DATABASE_URL to load, even though
+        # `generate` never opens it — same dummy value Dockerfile.prod uses.
         run: npx prisma generate
+        env:
+          DATABASE_URL: "file:./dev.db"
 
       - name: Build
         # `next build` runs its own full-project typecheck, including
@@ -63,4 +62,8 @@ jobs:
         # exist after a build/dev run — a standalone `tsc --noEmit` step
         # run before this would fail on those. No separate typecheck step
         # needed.
+        #
+        # Deliberately runs without DATABASE_URL/SESSION_SECRET, exactly like
+        # the Docker image build, so anything that reads runtime config at
+        # import time fails here rather than in the image build.
         run: npm run build
