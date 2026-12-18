@@ -6,6 +6,7 @@ import { ALL_DAYS, PollMode } from "@/lib/grid";
 import { MAX_RANGE_DAYS, daysBetweenInclusive } from "@/lib/dateRange";
 import DateSelector from "./DateSelector";
 import { CHIP_BASE, chipClasses } from "./chipStyles";
+import { MAX_PASSWORD_LENGTH, MAX_TITLE_LENGTH } from "@/lib/limits";
 
 const HOURS = Array.from({ length: 25 }, (_, i) => i); // 0..24
 
@@ -101,6 +102,7 @@ export default function NewPollForm() {
           id="title"
           type="text"
           value={title}
+          maxLength={MAX_TITLE_LENGTH}
           onChange={(e) => setTitle(e.target.value)}
           placeholder="e.g. Team weekly availability"
           className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"
@@ -221,6 +223,7 @@ export default function NewPollForm() {
           id="password"
           type="text"
           value={password}
+          maxLength={MAX_PASSWORD_LENGTH}
           onChange={(e) => setPassword(e.target.value)}
           placeholder="Leave blank for no password"
           className="w-full max-w-xs rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"

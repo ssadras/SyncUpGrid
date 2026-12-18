@@ -18,6 +18,15 @@ function escapeCsvField(value: string): string {
   return value;
 }
 
+/**
+ * Respondent names are user-controlled, and spreadsheet apps evaluate cells
+ * starting with these characters as formulas (CSV injection). Prefixing a
+ * single quote makes them render as plain text (OWASP guidance).
+ */
+function neutralizeFormula(value: string): string {
+  return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+}
+
 export interface CsvRespondent {
   name: string;
   grid: GridValue;
@@ -33,7 +42,7 @@ export function buildCsv(config: GridConfig, respondents: CsvRespondent[]): stri
   const lines: string[] = [header.map(escapeCsvField).join(",")];
 
   for (const respondent of respondents) {
-    const row: string[] = [respondent.name];
+    const row: string[] = [neutralizeFormula(respondent.name)];
     for (const column of gridCols) {
       for (const hour of hours) {
         const state = stateAt(respondent.grid, column.key, hour);

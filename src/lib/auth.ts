@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getSession, SessionData } from "./session";
 import { prisma } from "./prisma";
 import type { Poll, User } from "@prisma/client";
+import type { UserRole } from "./session";
 
 /**
  * Resolves the session cookie to a still-existing user, for Server
@@ -22,7 +23,9 @@ export async function getValidSession(): Promise<{ session: SessionData; user: U
   if (!session) return null;
   const user = await prisma.user.findUnique({ where: { id: session.userId } });
   if (!user) return null;
-  return { session, user };
+  // The cookie's role can be stale (e.g. an admin was demoted after login), so
+  // hand back the live role from the DB rather than the sealed one.
+  return { session: { ...session, role: user.role as UserRole }, user };
 }
 
 /**

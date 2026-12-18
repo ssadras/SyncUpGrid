@@ -215,6 +215,14 @@ platform's load balancer) for TLS/HTTPS — this app itself only speaks plain
 HTTP on port 3000. Terminating TLS is left to the proxy since certificate
 management is deployment-specific (domain, DNS, ACME provider, etc.).
 
+Rate limiting identifies clients by the IP your proxy appends to
+`X-Forwarded-For`. Set `TRUSTED_PROXY_COUNT` in `.env.production` to the number
+of proxies in front of the app (`1` for a single TLS proxy, the default in
+`.env.production.example`). Your proxy must append to (or overwrite)
+`X-Forwarded-For`; Caddy, nginx and Traefik do by default. Since a client IP
+can be forged when the proxy count is misconfigured, login and poll-password
+attempts are additionally limited per username / per poll.
+
 ### What's hardened vs. the dev setup
 
 - **Production build**: `next build` + `next start`, not `next dev`/Turbopack.
@@ -223,7 +231,8 @@ management is deployment-specific (domain, DNS, ACME provider, etc.).
   `Referrer-Policy`, restrictive `Permissions-Policy` — applied only in
   production (`next.config.ts`) so they don't interfere with dev-mode HMR.
 - **Rate limiting**: admin login, poll-password verification, and response
-  submission are all rate-limited per IP (in-memory — see the caveat in
+  submission are all rate-limited per IP, with login also limited per
+  username and poll passwords per poll (in-memory — see the caveat in
   `src/lib/rateLimit.ts` if you ever scale to multiple instances).
 - **Refuses default secrets**: in production, refuses to seed the bootstrap
   admin account if `ADMIN_PASSWORD` is still the shipped sample

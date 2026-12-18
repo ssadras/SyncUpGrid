@@ -4,8 +4,10 @@ import { toPollDTO, toResponseDTO } from "@/lib/pollShape";
 import { sanitizeGrid } from "@/lib/grid";
 import { isPollUnlocked } from "@/lib/pollAccess";
 import { rateLimitOrResponse } from "@/lib/rateLimit";
-import { getSession } from "@/lib/session";
+import { getValidSession } from "@/lib/auth";
 import type { Poll } from "@prisma/client";
+import { readJsonBody } from "@/lib/http";
+import { MAX_RESPONDENT_NAME_LENGTH } from "@/lib/limits";
 
 async function findPollByToken(token: string) {
   return prisma.poll.findUnique({ where: { publicToken: token } });
@@ -19,7 +21,7 @@ async function findPollByToken(token: string) {
 async function checkPollUnlocked(poll: Poll, session: { userId: string; role: string } | null) {
   if (!poll.passwordHash) return true;
   if (session && (session.userId === poll.ownerId || session.role === "ADMIN")) return true;
-  return isPollUnlocked(poll.id);
+  return isPollUnlocked(poll.id, poll.passwordHash);
 }
 
 export async function GET(
@@ -33,7 +35,7 @@ export async function GET(
   const poll = await findPollByToken(token);
   if (!poll) return NextResponse.json({ error: "Poll not found" }, { status: 404 });
 
-  const session = await getSession();
+  const session = (await getValidSession())?.session ?? null;
   if (!(await checkPollUnlocked(poll, session))) {
     return NextResponse.json({ error: "This poll is password-protected." }, { status: 403 });
   }
@@ -54,7 +56,8 @@ export async function GET(
   const existing = await prisma.response.findUnique({
     where: { pollId_name: { pollId: poll.id, name } },
   });
-  return NextResponse.json({ response: existing ? toResponseDTO(existing) : null });
+  // Account-owned responses are only reachable via their owner's session, never by guessing a name.
+  return NextResponse.json({ response: existing && !existing.respondentUserId ? toResponseDTO(existing) : null });
 }
 
 export async function POST(
@@ -71,12 +74,12 @@ export async function POST(
     return NextResponse.json({ error: "This poll is closed and no longer accepting responses." }, { status: 403 });
   }
 
-  const session = await getSession();
+  const session = (await getValidSession())?.session ?? null;
   if (!(await checkPollUnlocked(poll, session))) {
     return NextResponse.json({ error: "This poll is password-protected." }, { status: 403 });
   }
 
-  const body = await req.json().catch(() => null);
+  const body = await readJsonBody(req);
   if (!body?.grid || typeof body.grid !== "object") {
     return NextResponse.json({ error: "Grid data is missing." }, { status: 400 });
   }
@@ -124,6 +127,18 @@ export async function POST(
   const name = typeof body?.name === "string" ? body.name.trim() : "";
   if (!name) {
     return NextResponse.json({ error: "Name is required." }, { status: 400 });
+  }
+  if (name.length > MAX_RESPONDENT_NAME_LENGTH) {
+    return NextResponse.json({ error: `Name must be at most ${MAX_RESPONDENT_NAME_LENGTH} characters.` }, { status: 400 });
+  }
+
+  // A guest must not overwrite a registered user's response by typing their name.
+  const taken = await prisma.response.findUnique({ where: { pollId_name: { pollId: poll.id, name } } });
+  if (taken?.respondentUserId) {
+    return NextResponse.json(
+      { error: "That name belongs to a registered user's response — choose a different name." },
+      { status: 409 }
+    );
   }
 
   const saved = await prisma.response.upsert({

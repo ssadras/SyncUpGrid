@@ -44,6 +44,16 @@ async function main() {
     );
   }
 
+  if (
+    process.env.NODE_ENV === "production" &&
+    (password.length < 12 || password.includes("REPLACE_ME"))
+  ) {
+    throw new Error(
+      "[seed-admin] Refusing to seed the admin account: in production ADMIN_PASSWORD must be at least " +
+        "12 characters and must not be the REPLACE_ME sample from .env.production.example."
+    );
+  }
+
   const prisma = new PrismaClient();
   try {
     const placeholder = await prisma.user.findUnique({ where: { username: "__bootstrap__" } });

@@ -8,6 +8,7 @@ import ResponseModal from "./ResponseModal";
 import Timestamp from "@/components/Timestamp";
 import { describeSchedule } from "@/lib/grid";
 import { PollDTO, ResponseDTO } from "@/lib/pollShape";
+import { MAX_PASSWORD_LENGTH } from "@/lib/limits";
 
 export default function PollDashboard({
   poll: initialPoll,
@@ -171,6 +172,7 @@ export default function PollDashboard({
               <input
                 type="text"
                 value={passwordInput}
+                maxLength={MAX_PASSWORD_LENGTH}
                 onChange={(e) => setPasswordInput(e.target.value)}
                 placeholder="New password"
                 className="rounded-lg border border-neutral-300 px-3 py-1.5 text-sm dark:border-neutral-600 dark:bg-neutral-800"

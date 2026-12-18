@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { getSession } from "@/lib/session";
+import { getValidSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { toPollDTO, toResponseDTO } from "@/lib/pollShape";
 import PollDashboard from "./PollDashboard";
@@ -9,8 +9,9 @@ export default async function PollDetailPage({
 }: {
   params: Promise<{ id: string }>;
 }) {
-  const session = await getSession();
-  if (!session) return null; // layout already redirects
+  const valid = await getValidSession();
+  if (!valid) return null; // layout already redirects
+  const { session } = valid;
 
   const { id } = await params;
   const poll = await prisma.poll.findUnique({

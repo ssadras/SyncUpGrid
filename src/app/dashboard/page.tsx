@@ -1,12 +1,13 @@
 import Link from "next/link";
-import { getSession } from "@/lib/session";
+import { getValidSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { toPollDTO } from "@/lib/pollShape";
 import PollListRow from "@/components/PollListRow";
 
 export default async function DashboardPage() {
-  const session = await getSession();
-  if (!session) return null; // layout already redirects; satisfies TS
+  const valid = await getValidSession();
+  if (!valid) return null; // layout already redirects; satisfies TS
+  const { session } = valid;
 
   const [myPolls, participatedPolls, allPolls] = await Promise.all([
     prisma.poll.findMany({

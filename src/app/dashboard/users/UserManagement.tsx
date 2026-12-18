@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Timestamp from "@/components/Timestamp";
 import { UserDTO } from "@/lib/pollShape";
+import { MAX_DISPLAY_NAME_LENGTH, MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH } from "@/lib/limits";
 
 export default function UserManagement({
   initialUsers,
@@ -128,6 +129,7 @@ export default function UserManagement({
             <input
               id="new-username"
               value={username}
+              maxLength={MAX_USERNAME_LENGTH}
               onChange={(e) => setUsername(e.target.value)}
               placeholder="e.g. jsmith"
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"
@@ -140,6 +142,7 @@ export default function UserManagement({
             <input
               id="new-display"
               value={displayName}
+              maxLength={MAX_DISPLAY_NAME_LENGTH}
               onChange={(e) => setDisplayName(e.target.value)}
               placeholder="e.g. Jamie Smith"
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"
@@ -152,6 +155,7 @@ export default function UserManagement({
             <input
               id="new-password"
               value={password}
+              maxLength={MAX_PASSWORD_LENGTH}
               onChange={(e) => setPassword(e.target.value)}
               placeholder="Share this with them directly"
               className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"
@@ -226,6 +230,7 @@ export default function UserManagement({
                       <input
                         type="text"
                         value={resetPassword}
+                        maxLength={MAX_PASSWORD_LENGTH}
                         onChange={(e) => setResetPassword(e.target.value)}
                         placeholder="New password"
                         className="w-36 rounded-lg border border-neutral-300 px-2 py-1 text-sm dark:border-neutral-600 dark:bg-neutral-800"

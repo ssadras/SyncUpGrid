@@ -5,6 +5,8 @@ import { generatePublicToken, toPollDTO } from "@/lib/pollShape";
 import { ALL_DAYS, POLL_MODES, PollMode } from "@/lib/grid";
 import { MAX_RANGE_DAYS, daysBetweenInclusive, normalizeDates, weekdayOf } from "@/lib/dateRange";
 import { hashPassword } from "@/lib/password";
+import { readJsonBody } from "@/lib/http";
+import { MAX_PASSWORD_LENGTH, MAX_TITLE_LENGTH } from "@/lib/limits";
 
 export async function GET() {
   const auth = await requireUser();
@@ -26,11 +28,14 @@ export async function POST(req: NextRequest) {
   const auth = await requireUser();
   if (auth instanceof NextResponse) return auth;
 
-  const body = await req.json().catch(() => null);
+  const body = await readJsonBody(req);
 
   const title = typeof body?.title === "string" ? body.title.trim() : "";
   if (!title) {
     return NextResponse.json({ error: "Title is required." }, { status: 400 });
+  }
+  if (title.length > MAX_TITLE_LENGTH) {
+    return NextResponse.json({ error: `Title must be at most ${MAX_TITLE_LENGTH} characters.` }, { status: 400 });
   }
 
   // Absent mode means a classic weekly poll; anything else must be a known mode.
@@ -80,6 +85,9 @@ export async function POST(req: NextRequest) {
   }
 
   const password = typeof body?.password === "string" ? body.password.trim() : "";
+  if (password.length > MAX_PASSWORD_LENGTH) {
+    return NextResponse.json({ error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.` }, { status: 400 });
+  }
   if (password && password.length < 4) {
     return NextResponse.json({ error: "Password must be at least 4 characters." }, { status: 400 });
   }
