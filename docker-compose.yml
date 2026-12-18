@@ -9,6 +9,10 @@ services:
       - "3000:3000"
     volumes:
       - .:/app
+      # The container keeps its own node_modules instead of using the host's:
+      # better-sqlite3 (and Next's SWC) ship platform-specific native binaries,
+      # so modules installed on a macOS/Windows host won't load in Linux.
+      - /app/node_modules
     env_file:
       - .env
-    command: sh -c "npx prisma generate && npx prisma migrate deploy && node scripts/seed-admin.cjs && npm run dev"
+    command: sh -c "npm ci && npx prisma generate && npx prisma migrate deploy && node scripts/seed-admin.cjs && npm run dev"

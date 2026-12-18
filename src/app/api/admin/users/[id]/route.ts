@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma";
 import { requireAdmin } from "@/lib/auth";
 import { hashPassword } from "@/lib/password";
 import { toUserDTO } from "@/lib/pollShape";
+import { readJsonBody } from "@/lib/http";
+import { MAX_DISPLAY_NAME_LENGTH, MAX_PASSWORD_LENGTH } from "@/lib/limits";
 
 export async function PATCH(
   req: NextRequest,
@@ -12,12 +14,15 @@ export async function PATCH(
   if (auth instanceof NextResponse) return auth;
 
   const { id } = await params;
-  const body = await req.json().catch(() => null);
+  const body = await readJsonBody(req);
 
   const data: { displayName?: string; role?: string; passwordHash?: string } = {};
 
   if (typeof body?.displayName === "string") {
     const displayName = body.displayName.trim();
+    if (displayName.length > MAX_DISPLAY_NAME_LENGTH) {
+      return NextResponse.json({ error: `Display name must be at most ${MAX_DISPLAY_NAME_LENGTH} characters.` }, { status: 400 });
+    }
     if (!displayName) return NextResponse.json({ error: "Display name cannot be empty." }, { status: 400 });
     data.displayName = displayName;
   }
@@ -31,6 +36,9 @@ export async function PATCH(
     data.role = body.role;
   }
   if (typeof body?.password === "string" && body.password) {
+    if (body.password.length > MAX_PASSWORD_LENGTH) {
+      return NextResponse.json({ error: `Password must be at most ${MAX_PASSWORD_LENGTH} characters.` }, { status: 400 });
+    }
     if (body.password.length < 8) {
       return NextResponse.json({ error: "Password must be at least 8 characters." }, { status: 400 });
     }

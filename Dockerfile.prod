@@ -2,32 +2,35 @@
 # a non-root user. Contrast with the plain `Dockerfile`, which runs `next dev`
 # against a bind-mounted source tree for local iteration.
 
-FROM node:20-slim AS deps
+FROM node:26-slim AS deps
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 
-FROM node:20-slim AS build
+FROM node:26-slim AS build
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
-RUN npx prisma generate
+# Prisma 7 loads prisma.config.ts even for `generate`, which needs a DATABASE_URL
+# to be set; the value is never opened here.
+RUN DATABASE_URL=file:./dev.db npx prisma generate
 RUN npm run build
 
-FROM node:20-slim AS prod-deps
+FROM node:26-slim AS prod-deps
 RUN apt-get update && apt-get install -y --no-install-recommends openssl ca-certificates \
   && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY prisma ./prisma
-RUN npx prisma generate
+COPY prisma.config.ts ./
+RUN DATABASE_URL=file:./dev.db npx prisma generate
 
-FROM node:20-slim AS runtime
+FROM node:26-slim AS runtime
 
 LABEL org.opencontainers.image.title="SyncUpGrid" \
       org.opencontainers.image.description="Collect recurring weekly availability from a group and export it to CSV." \
@@ -45,7 +48,7 @@ COPY --from=build --chown=node:node /app/.next ./.next
 COPY --from=build --chown=node:node /app/public ./public
 COPY --from=build --chown=node:node /app/prisma ./prisma
 COPY --chown=node:node scripts ./scripts
-COPY --chown=node:node package.json next.config.ts ./
+COPY --chown=node:node package.json next.config.ts prisma.config.ts ./
 COPY --chown=node:node docker/entrypoint.prod.sh ./entrypoint.sh
 RUN chmod +x ./entrypoint.sh && chown node:node /app/prisma/data
 

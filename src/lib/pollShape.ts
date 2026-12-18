@@ -1,6 +1,6 @@
 import { customAlphabet } from "nanoid";
 import type { Poll, Response as ResponseRow, User } from "@prisma/client";
-import { GridValue } from "./grid";
+import { GridValue, PollMode } from "./grid";
 import type { UserRole } from "./session";
 
 // Unambiguous alphabet (no 0/O/1/I/l) since this token can end up copy-pasted by hand.
@@ -15,6 +15,8 @@ export interface PollDTO {
   title: string;
   publicToken: string;
   days: string[];
+  mode: PollMode;
+  dates: string[] | null;
   startHour: number;
   endHour: number;
   blockMinutes: number;
@@ -33,6 +35,8 @@ export function toPollDTO(poll: Poll & { owner?: User }): PollDTO {
     title: poll.title,
     publicToken: poll.publicToken,
     days: JSON.parse(poll.days) as string[],
+    mode: poll.mode as PollMode,
+    dates: poll.dates == null ? null : (JSON.parse(poll.dates) as string[]),
     startHour: poll.startHour,
     endHour: poll.endHour,
     blockMinutes: poll.blockMinutes,

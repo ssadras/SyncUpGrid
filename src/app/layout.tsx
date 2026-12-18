@@ -14,7 +14,7 @@ const geistMono = Geist_Mono({
 
 export const metadata: Metadata = {
   title: "SyncUpGrid",
-  description: "Collect recurring weekly availability from your team.",
+  description: "Collect weekly or date-specific availability from your team.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

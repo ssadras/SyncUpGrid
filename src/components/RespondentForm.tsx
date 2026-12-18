@@ -5,6 +5,7 @@ import AvailabilityGrid from "./AvailabilityGrid";
 import Legend from "./Legend";
 import { GridValue } from "@/lib/grid";
 import { PollDTO } from "@/lib/pollShape";
+import { MAX_RESPONDENT_NAME_LENGTH } from "@/lib/limits";
 
 function storageKey(token: string) {
   return `availability-poll:${token}:name`;
@@ -250,6 +251,7 @@ function GuestRespondentForm({ poll }: { poll: PollDTO }) {
           ref={nameInputRef}
           type="text"
           value={name}
+          maxLength={MAX_RESPONDENT_NAME_LENGTH}
           disabled={nameLocked}
           onChange={(e) => {
             setName(e.target.value);

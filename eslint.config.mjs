@@ -14,6 +14,7 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Standalone Node/CommonJS tooling scripts, not part of the app bundle.
     "scripts/**",
+    "prisma/**",
   ]),
 ]);
 

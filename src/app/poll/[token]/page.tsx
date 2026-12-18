@@ -20,7 +20,7 @@ export default async function PublicPollPage({
   const isOwnerOrAdmin = !!authUser && (authUser.id === poll.ownerId || authUser.role === "ADMIN");
 
   const dto = toPollDTO(poll);
-  const locked = dto.hasPassword && !isOwnerOrAdmin && !(await isPollUnlocked(poll.id));
+  const locked = dto.hasPassword && !isOwnerOrAdmin && !(await isPollUnlocked(poll.id, poll.passwordHash));
 
   return (
     <main className="mx-auto flex min-h-screen max-w-3xl flex-col gap-6 px-4 py-10 sm:py-14">

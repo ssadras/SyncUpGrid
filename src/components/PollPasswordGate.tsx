@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { MAX_PASSWORD_LENGTH } from "@/lib/limits";
 
 export default function PollPasswordGate({ token }: { token: string }) {
   const router = useRouter();
@@ -47,6 +48,7 @@ export default function PollPasswordGate({ token }: { token: string }) {
           type="password"
           autoFocus
           value={password}
+          maxLength={MAX_PASSWORD_LENGTH}
           onChange={(e) => {
             setPassword(e.target.value);
             if (error) setError(null);

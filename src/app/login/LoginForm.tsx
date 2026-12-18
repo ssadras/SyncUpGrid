@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
+import { MAX_PASSWORD_LENGTH, MAX_USERNAME_LENGTH } from "@/lib/limits";
 
 export default function LoginForm() {
   const router = useRouter();
@@ -44,6 +45,7 @@ export default function LoginForm() {
           id="username"
           type="text"
           autoComplete="username"
+          maxLength={MAX_USERNAME_LENGTH}
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"
@@ -57,6 +59,7 @@ export default function LoginForm() {
           id="password"
           type="password"
           autoComplete="current-password"
+          maxLength={MAX_PASSWORD_LENGTH}
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none focus:border-neutral-500 focus:ring-1 focus:ring-neutral-500 dark:border-neutral-600 dark:bg-neutral-800"

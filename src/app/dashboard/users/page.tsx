@@ -1,12 +1,12 @@
 import { notFound } from "next/navigation";
-import { getSession } from "@/lib/session";
+import { getValidSession } from "@/lib/auth";
 import { prisma } from "@/lib/prisma";
 import { toUserDTO } from "@/lib/pollShape";
 import UserManagement from "./UserManagement";
 
 export default async function UsersPage() {
-  const session = await getSession();
-  if (!session || session.role !== "ADMIN") notFound();
+  const valid = await getValidSession();
+  if (!valid || valid.session.role !== "ADMIN") notFound();
 
   const users = await prisma.user.findMany({
     orderBy: { createdAt: "asc" },
@@ -24,7 +24,7 @@ export default async function UsersPage() {
           polls they own.
         </p>
       </div>
-      <UserManagement initialUsers={users.map(toUserDTO)} currentUserId={session.userId} />
+      <UserManagement initialUsers={users.map(toUserDTO)} currentUserId={valid.session.userId} />
     </div>
   );
 }
